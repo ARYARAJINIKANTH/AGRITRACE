@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+
+{% block title %}Transport Dashboard — AgriTrace{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+<style>.chart-box { position: relative; height: 280px; }</style>
+{% endblock %}
+
+{% block navbar %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<div class="dash-layout">
+
+  {% include "components/sidebar.html" %}
+
+  <div class="dash-main">
+    <header class="dash-topbar">
+      <button class="nav-toggle dash-toggle" id="sidebarToggle" aria-label="Toggle sidebar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+      </button>
+      <div>
+        <div class="role-title-row">
+          <span class="role-badge role-transport">Transport &amp; Logistics Workspace</span>
+          {% if data_source == "live" %}<span class="demo-tag tag-live">Live data</span>{% else %}<span class="demo-tag">Demo fallback</span>{% endif %}
+        </div>
+        <h1>Fleet Dispatch &amp; Delivery Queue</h1>
+        <p>Welcome back, {{ user.full_name }} — claim open farm pickup requests and update delivery progress.</p>
+      </div>
+      <div class="topbar-actions">
+        <a href="{{ url_for('transport.transport_profile') }}" class="btn btn-primary">{{ "Edit Fleet Profile" if profile else "+ Create Fleet Profile" }}</a>
+        <a href="{{ url_for('transport.transport_list') }}" class="btn btn-outline">Full Dispatch Board</a>
+        <span class="avatar" title="{{ user.full_name }} ({{ user.role }})">{{ user.full_name.split()[0][0] }}{{ user.full_name.split()[-1][0] if user.full_name.split()|length > 1 else "" }}</span>
+      </div>
+    </header>
+
+    {% if profile %}
+    <section class="panel profile-strip">
+      <strong>{{ profile.vehicle_type or "Vehicle" }}</strong>
+      <span>Capacity: {{ profile.capacity | fmt_qty if profile.capacity else "—" }} kg</span>
+      <span>Operating Area: {{ profile.operating_location or "—" }}</span>
+      <span class="status {% if profile.availability %}status-available{% else %}status-cancelled{% endif %}">{{ "Available for Dispatch" if profile.availability else "Unavailable" }}</span>
+    </section>
+    {% else %}
+    <section class="panel profile-strip">
+      <strong>No Fleet Profile Yet</strong>
+      <span>Create your vehicle profile so you can accept open farmer pickup requests.</span>
+      <a href="{{ url_for('transport.transport_profile') }}" class="btn btn-primary btn-sm">Set Up Profile</a>
+    </section>
+    {% endif %}
+
+    <section class="kpi-grid" aria-label="Transport metrics">
+      <article class="kpi-card">
+        <span class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></span>
+        <div><strong>{{ kpis.open_pickups }}</strong><span>Open Pickup Requests</span></div>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18h-5"/><path d="M15 8h4l3 5v4a1 1 0 0 1-1 1h-2"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg></span>
+        <div><strong>{{ kpis.active_jobs }}</strong><span>Active Deliveries</span></div>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+        <div><strong>{{ kpis.delivered_jobs }}</strong><span>Completed Trips</span></div>
+      </article>
+      <article class="kpi-card kpi-risk">
+        <span class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m19 9-5 5-4-4-3 3"/></svg></span>
+        <div><strong>₹{{ kpis.est_earnings }}</strong><span>Estimated Earnings</span></div>
+      </article>
+    </section>
+
+    <div class="dash-grid">
+      <section class="panel">
+        <header class="panel-head">
+          <h2>Open Pickup Queue</h2>
+          <a href="{{ url_for('transport.transport_list') }}" class="panel-link">All requests &rarr;</a>
+        </header>
+        {% if open_requests %}
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>Crop</th><th>Qty</th><th>Route</th><th>Est.</th><th>Action</th></tr></thead>
+            <tbody>
+              {% for t in open_requests %}
+              <tr>
+                <td>T-{{ t.transport_request_id }}</td>
+                <td><strong>{{ t.crop_name }}</strong><br><small>{{ t.farmer_name }}</small></td>
+                <td>{{ t.quantity | fmt_qty }} {{ t.unit }}</td>
+                <td>{{ t.pickup_location }} &rarr; {{ t.destination }}</td>
+                <td>₹{{ t.estimated_cost | fmt_qty if t.estimated_cost else "—" }}</td>
+                <td>
+                  <form method="post" action="{{ url_for('transport.transport_accept', request_id=t.transport_request_id) }}">
+                    <button type="submit" class="btn btn-primary btn-sm">Accept</button>
+                  </form>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+          <p class="panel-note">No open pickup requests right now.</p>
+        {% endif %}
+      </section>
+
+      <section class="panel">
+        <header class="panel-head">
+          <h2>Delivery Pipeline</h2>
+          <span class="demo-tag tag-live">Live chart</span>
+        </header>
+        <div class="chart-box"><canvas id="transportStatusChart" aria-label="Chart of transport requests by status"></canvas></div>
+        <p class="panel-note">Explore regional market hubs on <a href="{{ url_for('analytics.analytics_page') }}">Analytics</a>.</p>
+      </section>
+
+      <section class="panel">
+        <header class="panel-head">
+          <h2>My Assigned Deliveries</h2>
+          <a href="{{ url_for('transport.transport_list') }}" class="panel-link">Dispatch board &rarr;</a>
+        </header>
+        {% if my_jobs %}
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>Cargo</th><th>Route</th><th>Status</th><th>Update</th></tr></thead>
+            <tbody>
+              {% for j in my_jobs %}
+              <tr>
+                <td>T-{{ j.transport_request_id }}</td>
+                <td><strong>{{ j.crop_name }}</strong> ({{ j.quantity | fmt_qty }} {{ j.unit }})</td>
+                <td>{{ j.pickup_location }} &rarr; {{ j.destination }}</td>
+                <td><span class="status status-{{ j.status }}">{{ j.status.replace("_", " ").capitalize() }}</span></td>
+                <td>
+                  {% if j.status in ("accepted", "in_transit") %}
+                  <form method="post" action="{{ url_for('transport.transport_status', request_id=j.transport_request_id) }}" class="status-form">
+                    <select name="status" onchange="this.form.submit()">
+                      <option value="">Update…</option>
+                      <option value="in_transit">In Transit</option>
+                      <option value="delivered">Delivered</option>
+                      <option value="cancelled">Cancelled</option>
+                    </select>
+                  </form>
+                  {% else %}—{% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+          <p class="panel-note">No deliveries assigned to you yet. Accept a pickup from the queue.</p>
+        {% endif %}
+      </section>
+
+      <section class="panel">
+        <header class="panel-head">
+          <h2>Recent Dispatch Activity</h2>
+          <span class="demo-tag tag-live">Live feed</span>
+        </header>
+        <ul class="activity-list">
+          {% for item in activity %}
+          <li>
+            <span class="activity-dot"></span>
+            <div><p>{{ item.text }}</p><small>{{ item.time }}</small></div>
+          </li>
+          {% endfor %}
+        </ul>
+      </section>
+    </div>
+
+    <p class="dash-disclaimer">Transport Provider Dashboard · Live pickup queue, fleet profile and delivery status tracking.</p>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+  var canvas = document.getElementById("transportStatusChart");
+  if (!canvas || !window.Chart) return;
+  fetch("/api/analytics/transport")
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      if (!data.length) {
+        canvas.parentElement.innerHTML = "<p class='panel-note'>No transport activity recorded yet.</p>";
+        return;
+      }
+      new Chart(canvas, {
+        type: "bar",
+        data: {
+          labels: data.map(function (d) { return d.status; }),
+          datasets: [{
+            label: "Jobs",
+            data: data.map(function (d) { return d.count; }),
+            backgroundColor: ["#d9a441", "#1b7a43", "#43a047", "#2e7d32"],
+            borderRadius: 6
+          }]
+        },
+        options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+      });
+    })
+    .catch(function () {});
+})();
+</script>
+{% endblock %}

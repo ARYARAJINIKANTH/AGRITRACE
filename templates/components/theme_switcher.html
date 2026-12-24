@@ -1,0 +1,15 @@
+{# Reusable 3-way theme selector: Light · Dark · Liquid Glass #}
+<div class="theme-switcher {{ extra_class | default('') }}" role="group" aria-label="Color theme">
+  <button type="button" class="theme-btn" data-set-theme="light" aria-pressed="false" title="Light theme">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+    <span class="theme-label">Light</span>
+  </button>
+  <button type="button" class="theme-btn" data-set-theme="dark" aria-pressed="false" title="Dark theme">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+    <span class="theme-label">Dark</span>
+  </button>
+  <button type="button" class="theme-btn" data-set-theme="glass" aria-pressed="false" title="Liquid Glass theme">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+    <span class="theme-label">Glass</span>
+  </button>
+</div>

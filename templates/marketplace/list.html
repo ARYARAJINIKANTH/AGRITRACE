@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}Buyers — AgriTrace{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">{% endblock %}
+
+{% block navbar %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<div class="dash-layout">
+
+  {% include "components/sidebar.html" %}
+
+  <div class="dash-main">
+    <header class="dash-topbar">
+      <button class="nav-toggle dash-toggle" id="sidebarToggle" aria-label="Toggle sidebar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+      </button>
+      <div>
+        <h1>{% if user.role == "buyer" %}My Buyer Requests{% else %}Open Buyer Requests{% endif %}</h1>
+        <p>{% if user.role == "buyer" %}Manage what you want to buy.{% else %}Discover demand for your crops — contact buyers directly.{% endif %}</p>
+      </div>
+      <div class="topbar-actions">
+        {% if user.role in ("buyer", "admin") %}
+          <a href="{{ url_for('marketplace.request_new') }}" class="btn btn-primary">+ New Request</a>
+        {% endif %}
+      </div>
+    </header>
+
+    <section class="panel">
+      {% if requests_list %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th><th>Crop</th>{% if user.role != "buyer" %}<th>Buyer</th>{% endif %}
+              <th>Quantity</th><th>Offered Price</th><th>Delivery To</th><th>Status</th><th>Posted</th>
+              {% if user.role in ("buyer", "admin") %}<th>Actions</th>{% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in requests_list %}
+            <tr>
+              <td>B-{{ r.request_id }}</td>
+              <td><strong>{{ r.crop_name }}</strong></td>
+              {% if user.role != "buyer" %}<td>{{ r.buyer_name }}</td>{% endif %}
+              <td>{{ r.requested_quantity | fmt_qty }} kg</td>
+              <td>{% if r.offered_price is not none %}₹{{ r.offered_price | fmt_qty }}/kg{% else %}—{% endif %}</td>
+              <td>{{ r.delivery_location or "—" }}</td>
+              <td><span class="status status-{{ r.request_status }}">{{ r.request_status.capitalize() }}</span></td>
+              <td>{{ r.created_at.strftime("%d %b %Y") }}</td>
+              {% if user.role in ("buyer", "admin") %}
+              <td class="row-actions">
+                <a href="{{ url_for('marketplace.request_edit', request_id=r.request_id) }}" class="btn btn-outline btn-sm">Edit</a>
+                <form method="post" action="{{ url_for('marketplace.request_delete', request_id=r.request_id) }}" onsubmit="return confirm('Delete this buyer request?');">
+                  <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                </form>
+              </td>
+              {% endif %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        <div class="empty-state">
+          <p>{% if user.role == "buyer" %}You have not posted any buyer requests yet.{% else %}No open buyer requests right now. Check back soon.{% endif %}</p>
+          {% if user.role in ("buyer", "admin") %}
+            <a href="{{ url_for('marketplace.request_new') }}" class="btn btn-primary">Post Your First Request</a>
+          {% endif %}
+        </div>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

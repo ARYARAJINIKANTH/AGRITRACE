@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard — AgriTrace{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+<style>.chart-box { position: relative; height: 280px; }</style>
+{% endblock %}
+
+{# Dashboard uses its own sidebar layout instead of the landing navbar/footer #}
+{% block navbar %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<div class="dash-layout">
+
+  {% include "components/sidebar.html" %}
+
+  <!-- ── Main column ── -->
+  <div class="dash-main">
+    <header class="dash-topbar">
+      <button class="nav-toggle dash-toggle" id="sidebarToggle" aria-label="Toggle sidebar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+      </button>
+      <div>
+        <h1>Dashboard Overview</h1>
+        <p>Welcome back, {{ user.full_name }} — here is your farm at a glance.
+          {% if data_source == "live" %}<span class="demo-tag tag-live">Live data</span>{% else %}<span class="demo-tag">Demo fallback (DB offline)</span>{% endif %}
+        </p>
+      </div>
+      <div class="topbar-actions">
+        {% if user.role in ("farmer", "admin") %}
+          <a href="{{ url_for('harvest.harvest_new') }}" class="btn btn-primary">+ Add Harvest</a>
+        {% endif %}
+        <span class="avatar" title="{{ user.full_name }} ({{ user.role }})">{{ user.full_name.split()[0][0] }}{{ user.full_name.split()[-1][0] if user.full_name.split()|length > 1 else "" }}</span>
+      </div>
+    </header>
+
+    <!-- KPI cards -->
+    <section class="kpi-grid" aria-label="Key metrics">
+      <article class="kpi-card">
+        <span class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg></span>
+        <div><strong>{{ kpis.total_produce_kg }} kg</strong><span>Total Produce Registered</span></div>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></span>
+        <div><strong>{{ kpis.available_inventory_kg }} kg</strong><span>Available Inventory</span></div>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+        <div><strong>{{ kpis.active_buyer_requests }}</strong><span>Active Buyer Requests</span></div>
+      </article>
+      <article class="kpi-card kpi-risk">
+        <span class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/></svg></span>
+        <div><strong>{% if kpis.spoilage_risk_percent is not none %}{{ kpis.spoilage_risk_percent }}% · {{ kpis.spoilage_risk_level }}{% else %}—{% endif %}</strong><span>Estimated Spoilage Risk {% if kpis.spoilage_risk_percent is not none %}<em>(rule-based model)</em>{% else %}<em>(assess a harvest to see risk)</em>{% endif %}</span></div>
+      </article>
+    </section>
+
+    <div class="dash-grid">
+      <!-- Market prices (live from Phase 3) -->
+      <section class="panel panel-wide">
+        <header class="panel-head">
+          <h2>Market Price Overview</h2>
+          {% if prices_source == "live" %}<span class="demo-tag tag-live">Live data</span>{% else %}<span class="demo-tag">Demo data</span>{% endif %}
+        </header>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Crop</th><th>Market</th><th>Price</th><th>Trend</th></tr></thead>
+            <tbody>
+              {% for row in market_prices %}
+              <tr>
+                <td><strong>{{ row.crop }}</strong></td>
+                <td>{{ row.market }}</td>
+                <td>{{ row.price }}</td>
+                <td><span class="trend {% if row.trend.startswith('+') %}up{% elif row.trend.startswith('-') %}down{% endif %}">{{ row.trend }}</span></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Inventory chart (Chart.js, live data) -->
+      <section class="panel">
+        <header class="panel-head">
+          <h2>Crop-wise Inventory</h2>
+          {% if data_source == "live" %}<span class="demo-tag tag-live">Live data</span>{% else %}<span class="demo-tag">Demo data</span>{% endif %}
+        </header>
+        <div class="chart-box"><canvas id="dashInventoryChart" aria-label="Bar chart of available inventory per crop"></canvas></div>
+        <p class="panel-note">Chart.js · data from <code>/api/analytics/inventory</code>. Full analytics on the <a href="{{ url_for('analytics.analytics_page') }}">Analytics</a> page.</p>
+      </section>
+
+      <!-- Recent harvests (live) -->
+      <section class="panel panel-wide">
+        <header class="panel-head">
+          <h2>Recent Harvest Records</h2>
+          {% if data_source == "live" %}<span class="demo-tag tag-live">Live data</span>{% else %}<span class="demo-tag">Demo data</span>{% endif %}
+        </header>
+        {% if harvests %}
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>Crop</th><th>Quantity</th><th>Harvest Date</th><th>Storage</th><th>Status</th></tr></thead>
+            <tbody>
+              {% for h in harvests %}
+              <tr>
+                <td>{{ h.id }}</td>
+                <td><strong>{{ h.crop }}</strong></td>
+                <td>{{ h.quantity }}</td>
+                <td>{{ h.date }}</td>
+                <td>{{ h.storage }}</td>
+                <td><span class="status status-{{ h.status | lower }}">{{ h.status }}</span></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+          <p class="panel-note">No harvest records yet. <a href="{{ url_for('harvest.harvest_new') }}">Register your first harvest</a>.</p>
+        {% endif %}
+      </section>
+
+      <!-- Recent activity (live, derived from harvests) -->
+      <section class="panel">
+        <header class="panel-head">
+          <h2>Recent Activity</h2>
+          {% if data_source == "live" %}<span class="demo-tag tag-live">Live data</span>{% else %}<span class="demo-tag">Demo data</span>{% endif %}
+        </header>
+        <ul class="activity-list">
+          {% for item in activity %}
+          <li>
+            <span class="activity-dot"></span>
+            <div><p>{{ item.text }}</p><small>{{ item.time }}</small></div>
+          </li>
+          {% endfor %}
+        </ul>
+      </section>
+    </div>
+
+    <p class="dash-disclaimer">
+      {% if data_source == "live" %}
+        All data on this page is live from PostgreSQL (harvests, prices, buyer requests, spoilage risk).
+      {% else %}
+        Database unreachable — showing demo fallback data. Check PostgreSQL and your .env settings.
+      {% endif %}
+    </p>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+  var canvas = document.getElementById("dashInventoryChart");
+  if (!canvas || !window.Chart) return;
+  fetch("/api/analytics/inventory")
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      if (!data.length) {
+        canvas.parentElement.innerHTML = "<p class='panel-note'>No available inventory yet. <a href='/harvest/new'>Add a harvest</a> to see it here.</p>";
+        return;
+      }
+      new Chart(canvas, {
+        type: "bar",
+        data: {
+          labels: data.map(function (d) { return d.crop; }),
+          datasets: [{
+            label: "Available (kg)",
+            data: data.map(function (d) { return d.kg; }),
+            backgroundColor: "#43a047",
+            borderRadius: 6
+          }]
+        },
+        options: { plugins: { legend: { display: false } } }
+      });
+    })
+    .catch(function () { /* chart is optional; table data above still works */ });
+})();
+</script>
+{% endblock %}

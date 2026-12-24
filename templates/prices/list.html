@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}Market Prices — AgriTrace{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">{% endblock %}
+
+{% block navbar %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<div class="dash-layout">
+
+  {% include "components/sidebar.html" %}
+
+  <div class="dash-main">
+    <header class="dash-topbar">
+      <button class="nav-toggle dash-toggle" id="sidebarToggle" aria-label="Toggle sidebar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+      </button>
+      <div>
+        <h1>Market Price Comparison</h1>
+        <p>Latest prices per crop and market. The best-paying market is highlighted.</p>
+      </div>
+      <div class="topbar-actions">
+        {% if current_user.role in ("farmer", "admin") %}
+          <a href="{{ url_for('prices.price_new') }}" class="btn btn-primary">+ Record Price</a>
+        {% endif %}
+      </div>
+    </header>
+
+    {% if crops %}
+      {% for crop_name, entries in crops.items() %}
+      <section class="panel price-group">
+        <header class="panel-head">
+          <h2>{{ crop_name }}</h2>
+          <span class="demo-tag tag-live">Best: {{ best[crop_name].market_name }} · ₹{{ best[crop_name].price_per_unit | fmt_qty }}</span>
+        </header>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Market</th><th>Location</th><th>Price (₹/unit)</th><th>Recorded</th><th>Source</th></tr></thead>
+            <tbody>
+              {% for e in entries %}
+              <tr class="{% if e.market_name == best[crop_name].market_name and e.price_per_unit == best[crop_name].price_per_unit %}row-best{% endif %}">
+                <td><strong>{{ e.market_name }}</strong> {% if e.market_name == best[crop_name].market_name and e.price_per_unit == best[crop_name].price_per_unit %}<span class="best-tag">Best price</span>{% endif %}</td>
+                <td>{{ e.location or "—" }}</td>
+                <td>₹{{ e.price_per_unit | fmt_qty }}</td>
+                <td>{{ e.recorded_date.strftime("%d %b %Y") }}</td>
+                <td>{{ e.source or "—" }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+      {% endfor %}
+    {% else %}
+      <section class="panel">
+        <div class="empty-state">
+          <p>No market prices recorded yet.</p>
+          {% if current_user.role in ("farmer", "admin") %}
+            <a href="{{ url_for('prices.price_new') }}" class="btn btn-primary">Record the First Price</a>
+          {% endif %}
+        </div>
+      </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

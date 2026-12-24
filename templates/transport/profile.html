@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}Transport Profile — AgriTrace{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">{% endblock %}
+
+{% block navbar %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<div class="dash-layout">
+
+  {% include "components/sidebar.html" %}
+
+  <div class="dash-main">
+    <header class="dash-topbar">
+      <button class="nav-toggle dash-toggle" id="sidebarToggle" aria-label="Toggle sidebar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+      </button>
+      <div>
+        <h1>{% if profile %}Edit Transport Profile{% else %}Create Transport Profile{% endif %}</h1>
+        <p>Farmers see this information when choosing a transport provider.</p>
+      </div>
+    </header>
+
+    <section class="panel form-panel">
+      <form method="post" action="{{ url_for('transport.transport_profile') }}" class="form form-grid">
+        <label>
+          Vehicle type
+          <input type="text" name="vehicle_type" value="{{ profile.vehicle_type if profile else '' }}" placeholder="e.g. Mini truck, Tempo, Pickup">
+        </label>
+        <label>
+          Capacity (kg)
+          <input type="number" name="capacity" min="0.01" step="0.01" value="{{ profile.capacity if profile else '' }}" placeholder="e.g. 1000">
+        </label>
+        <label>
+          Operating location
+          <input type="text" name="operating_location" value="{{ profile.operating_location if profile else '' }}" placeholder="e.g. Coimbatore district">
+        </label>
+        <label class="checkbox-label">
+          <input type="checkbox" name="availability" {% if not profile or profile.availability %}checked{% endif %}>
+          Available for new requests
+        </label>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary btn-lg">Save Profile</button>
+          <a href="{{ url_for('transport.transport_list') }}" class="btn btn-outline btn-lg">Cancel</a>
+        </div>
+      </form>
+    </section>
+  </div>
+</div>
+{% endblock %}

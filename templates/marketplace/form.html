@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}{% if record %}Edit Buyer Request{% else %}New Buyer Request{% endif %} — AgriTrace{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">{% endblock %}
+
+{% block navbar %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<div class="dash-layout">
+
+  {% include "components/sidebar.html" %}
+
+  <div class="dash-main">
+    <header class="dash-topbar">
+      <button class="nav-toggle dash-toggle" id="sidebarToggle" aria-label="Toggle sidebar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+      </button>
+      <div>
+        <h1>{% if record %}Edit Buyer Request{% else %}Post Buyer Request{% endif %}</h1>
+        <p>Tell farmers what you need, how much, and what you can pay.</p>
+      </div>
+    </header>
+
+    <section class="panel form-panel">
+      <form method="post"
+            action="{{ url_for('marketplace.request_edit', request_id=record.request_id) if record else url_for('marketplace.request_new') }}"
+            class="form form-grid">
+        <label>
+          Crop you want to buy
+          <input type="text" name="crop_name" required list="cropList"
+                 value="{{ record.crop_name if record else '' }}" placeholder="e.g. Tomato">
+          <datalist id="cropList">
+            {% for c in crops %}<option value="{{ c.crop_name }}">{% endfor %}
+          </datalist>
+        </label>
+        <label>
+          Quantity needed (kg)
+          <input type="number" name="requested_quantity" required min="0.01" step="0.01"
+                 value="{{ record.requested_quantity if record else '' }}" placeholder="e.g. 500">
+        </label>
+        <label>
+          Offered price (₹/kg, optional)
+          <input type="number" name="offered_price" min="0" step="0.01"
+                 value="{{ record.offered_price if record else '' }}" placeholder="e.g. 30">
+        </label>
+        <label>
+          Delivery location
+          <input type="text" name="delivery_location"
+                 value="{{ record.delivery_location if record else '' }}" placeholder="e.g. Gandhipuram, Coimbatore">
+        </label>
+        {% if record %}
+        <label>
+          Status
+          <select name="request_status" required>
+            {% for s in statuses %}
+              <option value="{{ s }}" {% if record.request_status == s %}selected{% endif %}>{{ s.capitalize() }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        {% endif %}
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary btn-lg">{{ "Save Changes" if record else "Post Request" }}</button>
+          <a href="{{ url_for('marketplace.request_list') }}" class="btn btn-outline btn-lg">Cancel</a>
+        </div>
+      </form>
+    </section>
+  </div>
+</div>
+{% endblock %}

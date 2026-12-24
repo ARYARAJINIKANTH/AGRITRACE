@@ -1,0 +1,6 @@
+# AgriTrace — Requirements (Phase 1)
+# Keep this list small on purpose. Add a library only when a phase needs it.
+
+Flask==3.1.0
+python-dotenv==1.0.1
+psycopg[binary]==3.2.3

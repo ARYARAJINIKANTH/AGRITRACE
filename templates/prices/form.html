@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}Record Market Price — AgriTrace{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">{% endblock %}
+
+{% block navbar %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<div class="dash-layout">
+
+  {% include "components/sidebar.html" %}
+
+  <div class="dash-main">
+    <header class="dash-topbar">
+      <button class="nav-toggle dash-toggle" id="sidebarToggle" aria-label="Toggle sidebar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+      </button>
+      <div>
+        <h1>Record Market Price</h1>
+        <p>Add today's price observation for a crop at a market.</p>
+      </div>
+    </header>
+
+    <section class="panel form-panel">
+      <form method="post" action="{{ url_for('prices.price_new') }}" class="form form-grid">
+        <label>
+          Crop name
+          <input type="text" name="crop_name" required list="cropList" placeholder="e.g. Tomato">
+          <datalist id="cropList">
+            {% for c in crops %}<option value="{{ c.crop_name }}">{% endfor %}
+          </datalist>
+        </label>
+        <label>
+          Market name
+          <input type="text" name="market_name" required placeholder="e.g. Coimbatore Uzhavar Sandhai">
+        </label>
+        <label>
+          Location
+          <input type="text" name="location" placeholder="e.g. Coimbatore">
+        </label>
+        <label>
+          Price per unit (₹)
+          <input type="number" name="price_per_unit" required min="0" step="0.01" placeholder="e.g. 28">
+        </label>
+        <label>
+          Recorded date
+          <input type="date" name="recorded_date">
+        </label>
+        <label>
+          Source (optional)
+          <input type="text" name="source" placeholder="e.g. Market visit, AGMARKNET">
+        </label>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary btn-lg">Save Price</button>
+          <a href="{{ url_for('prices.price_list') }}" class="btn btn-outline btn-lg">Cancel</a>
+        </div>
+      </form>
+    </section>
+  </div>
+</div>
+{% endblock %}

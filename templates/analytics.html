@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics — AgriTrace{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+/* Fallback styles: preserve chart/map layout in offline and sandbox previews. */
+.chart-box { position: relative; height: 280px; }
+.chart-box-lg { height: 340px; }
+.map-box { height: 380px; border-radius: 12px; overflow: hidden; border: 1px solid #dce2d8; z-index: 0; }
+</style>
+{% endblock %}
+
+{% block navbar %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<div class="dash-layout">
+
+  {% include "components/sidebar.html" %}
+
+  <div class="dash-main">
+    <header class="dash-topbar">
+      <button class="nav-toggle dash-toggle" id="sidebarToggle" aria-label="Toggle sidebar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+      </button>
+      <div>
+        <h1>Analytics</h1>
+        <p>Inventory, harvest history and price trends — powered by Chart.js. Map locations are approximate demo coordinates.</p>
+      </div>
+    </header>
+
+    <div class="dash-grid">
+      <section class="panel">
+        <header class="panel-head"><h2>Available Inventory by Crop</h2><span class="demo-tag tag-live">Live data</span></header>
+        <div class="chart-box"><canvas id="inventoryChart" aria-label="Inventory chart"></canvas></div>
+      </section>
+
+      <section class="panel">
+        <header class="panel-head"><h2>Harvests per Month</h2><span class="demo-tag tag-live">Live data</span></header>
+        <div class="chart-box"><canvas id="harvestChart" aria-label="Harvests per month chart"></canvas></div>
+      </section>
+
+      <section class="panel panel-wide">
+        <header class="panel-head">
+          <h2>Market Price Trend</h2>
+          <label class="chart-select">Crop
+            <select id="trendCrop">
+              {% for c in crops %}<option value="{{ c.crop_id }}">{{ c.crop_name }}</option>{% endfor %}
+            </select>
+          </label>
+        </header>
+        <div class="chart-box chart-box-lg">
+          <canvas id="trendChart" aria-label="Price trend chart"></canvas>
+          <p id="trendEmpty" class="panel-note" hidden>No price history for this crop yet.</p>
+        </div>
+      </section>
+
+      <section class="panel panel-wide">
+        <header class="panel-head"><h2>Market Locations</h2><span class="demo-tag">Demo coordinates</span></header>
+        <div id="marketMap" class="map-box" aria-label="Map of market locations"></div>
+        <p class="panel-note">Approximate locations for demo purposes (OpenStreetMap). Real geocoding arrives in a future phase.</p>
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function () {
+  var GREEN = "#1b7a43", FRESH = "#43a047", GOLD = "#d9a441";
+  var palette = [GREEN, FRESH, GOLD, "#2e7d32", "#66bb6a", "#8bc34a"];
+
+  function emptyMsg(canvasId, msg) {
+    var el = document.getElementById(canvasId);
+    if (el) el.parentElement.innerHTML = "<p class='panel-note'>" + msg + "</p>";
+  }
+
+  // 1) Inventory doughnut
+  fetch("/api/analytics/inventory")
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      if (!data.length) { emptyMsg("inventoryChart", "No available inventory yet."); return; }
+      new Chart(document.getElementById("inventoryChart"), {
+        type: "doughnut",
+        data: {
+          labels: data.map(function (d) { return d.crop; }),
+          datasets: [{
+            data: data.map(function (d) { return d.kg; }),
+            backgroundColor: palette
+          }]
+        },
+        options: { plugins: { legend: { position: "bottom" } } }
+      });
+    })
+    .catch(function () { emptyMsg("inventoryChart", "Could not load inventory data."); });
+
+  // 2) Harvests per month (bars: kg, line: batches)
+  fetch("/api/analytics/harvests")
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      if (!data.length) { emptyMsg("harvestChart", "No harvest records yet."); return; }
+      new Chart(document.getElementById("harvestChart"), {
+        data: {
+          labels: data.map(function (d) { return d.month; }),
+          datasets: [
+            { type: "bar", label: "Total kg", data: data.map(function (d) { return d.kg; }), backgroundColor: FRESH },
+            { type: "line", label: "Batches", data: data.map(function (d) { return d.batches; }), borderColor: GOLD, yAxisID: "y1" }
+          ]
+        },
+        options: { scales: { y1: { position: "right", grid: { drawOnChartArea: false } } } }
+      });
+    })
+    .catch(function () { emptyMsg("harvestChart", "Could not load harvest data."); });
+
+  // 3) Price trend line (one dataset per market)
+  var trendChart = null;
+  function loadTrend(cropId) {
+    fetch("/api/prices/trend?crop_id=" + cropId)
+      .then(function (r) { return r.json(); })
+      .then(function (rows) {
+        var byMarket = {};
+        rows.forEach(function (r) {
+          (byMarket[r.market] = byMarket[r.market] || []).push(r);
+        });
+        var labels = Array.from(new Set(rows.map(function (r) { return r.date; }))).sort();
+        var datasets = Object.keys(byMarket).map(function (market, i) {
+          var byDate = {};
+          byMarket[market].forEach(function (r) { byDate[r.date] = r.price; });
+          return {
+            label: market,
+            data: labels.map(function (d) { return byDate[d] !== undefined ? byDate[d] : null; }),
+            borderColor: palette[i % palette.length],
+            tension: 0.3,
+            spanGaps: true
+          };
+        });
+        var trendCanvas = document.getElementById("trendChart");
+        var trendEmpty = document.getElementById("trendEmpty");
+        if (trendChart) { trendChart.destroy(); trendChart = null; }
+        if (!labels.length) {
+          if (trendCanvas) trendCanvas.style.display = "none";
+          if (trendEmpty) { trendEmpty.textContent = "No price history for this crop yet."; trendEmpty.hidden = false; }
+          return;
+        }
+        if (trendEmpty) trendEmpty.hidden = true;
+        if (trendCanvas) trendCanvas.style.display = "block";
+        trendChart = new Chart(trendCanvas, {
+          type: "line",
+          data: { labels: labels, datasets: datasets },
+          options: { plugins: { legend: { position: "bottom" } } }
+        });
+      })
+      .catch(function () {
+        var trendCanvas = document.getElementById("trendChart");
+        var trendEmpty = document.getElementById("trendEmpty");
+        if (trendCanvas) trendCanvas.style.display = "none";
+        if (trendEmpty) { trendEmpty.textContent = "Could not load price data."; trendEmpty.hidden = false; }
+      });
+  }
+  var selector = document.getElementById("trendCrop");
+  if (selector) {
+    loadTrend(selector.value);
+    selector.addEventListener("change", function () { loadTrend(selector.value); });
+  }
+
+  // 4) Market map (Leaflet + OpenStreetMap)
+  var mapEl = document.getElementById("marketMap");
+  if (mapEl && window.L) {
+    var map = L.map("marketMap").setView([11.1, 77.0], 9);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap contributors"
+    }).addTo(map);
+    {{ markets | tojson | safe }}.forEach(function (m) {
+      L.marker([m.lat, m.lng]).addTo(map).bindPopup("<strong>" + m.name + "</strong>");
+    });
+  }
+})();
+</script>
+{% endblock %}

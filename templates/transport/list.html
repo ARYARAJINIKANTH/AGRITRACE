@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}Transport — AgriTrace{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">{% endblock %}
+
+{% block navbar %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<div class="dash-layout">
+
+  {% include "components/sidebar.html" %}
+
+  <div class="dash-main">
+    <header class="dash-topbar">
+      <button class="nav-toggle dash-toggle" id="sidebarToggle" aria-label="Toggle sidebar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+      </button>
+      <div>
+        <h1>Transport</h1>
+        <p>
+          {% if user.role == "transport" %}Find pickup requests and manage your deliveries.
+          {% elif user.role == "admin" %}All transport requests.
+          {% else %}Request transport for your harvests and track deliveries.{% endif %}
+        </p>
+      </div>
+      <div class="topbar-actions">
+        {% if user.role == "transport" %}
+          <a href="{{ url_for('transport.transport_profile') }}" class="btn btn-outline">{{ "Edit Profile" if profile else "Create Profile" }}</a>
+        {% elif user.role in ("farmer", "admin") %}
+          <a href="{{ url_for('transport.transport_new') }}" class="btn btn-primary">+ Request Transport</a>
+        {% endif %}
+      </div>
+    </header>
+
+    {% if user.role == "transport" and profile %}
+    <section class="panel profile-strip">
+      <strong>{{ profile.vehicle_type or "Vehicle" }}</strong>
+      <span>Capacity: {{ profile.capacity | fmt_qty if profile.capacity else "—" }} kg</span>
+      <span>Area: {{ profile.operating_location or "—" }}</span>
+      <span class="status {% if profile.availability %}status-available{% else %}status-cancelled{% endif %}">{{ "Available" if profile.availability else "Unavailable" }}</span>
+    </section>
+    {% endif %}
+
+    <section class="panel">
+      {% if requests_list %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th><th>Crop</th><th>Quantity</th>
+              {% if user.role != "farmer" %}<th>Farmer</th>{% endif %}
+              <th>Pickup</th><th>Destination</th><th>Est. Cost</th><th>Status</th><th>Requested</th>
+              {% if user.role == "transport" %}<th>Actions</th>{% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for t in requests_list %}
+            <tr>
+              <td>T-{{ t.transport_request_id }}</td>
+              <td><strong>{{ t.crop_name }}</strong></td>
+              <td>{{ t.quantity | fmt_qty }} {{ t.unit }}</td>
+              {% if user.role != "farmer" %}<td>{{ t.farmer_name }}</td>{% endif %}
+              <td>{{ t.pickup_location or "—" }}</td>
+              <td>{{ t.destination or "—" }}</td>
+              <td>₹{{ t.estimated_cost | fmt_qty if t.estimated_cost else "—" }}</td>
+              <td><span class="status status-{{ t.status }}">{{ t.status.replace("_", " ").capitalize() }}</span></td>
+              <td>{{ t.created_at.strftime("%d %b %Y") }}</td>
+              {% if user.role == "transport" %}
+              <td class="row-actions">
+                {% if t.status == "requested" %}
+                  <form method="post" action="{{ url_for('transport.transport_accept', request_id=t.transport_request_id) }}">
+                    <button type="submit" class="btn btn-primary btn-sm">Accept</button>
+                  </form>
+                {% elif t.status in ("accepted", "in_transit") %}
+                  <form method="post" action="{{ url_for('transport.transport_status', request_id=t.transport_request_id) }}" class="status-form">
+                    <select name="status" onchange="this.form.submit()">
+                      <option value="">Update status…</option>
+                      <option value="in_transit">In Transit</option>
+                      <option value="delivered">Delivered</option>
+                      <option value="cancelled">Cancelled</option>
+                    </select>
+                  </form>
+                {% endif %}
+              </td>
+              {% endif %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        <div class="empty-state">
+          <p>{% if user.role == "transport" %}No open transport requests right now.{% else %}No transport requests yet.{% endif %}</p>
+          {% if user.role in ("farmer", "admin") %}
+            <a href="{{ url_for('transport.transport_new') }}" class="btn btn-primary">Request Transport</a>
+          {% endif %}
+        </div>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

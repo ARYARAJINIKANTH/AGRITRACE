@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}{% if record %}Edit Harvest{% else %}Add Harvest{% endif %} — AgriTrace{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">{% endblock %}
+
+{% block navbar %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<div class="dash-layout">
+
+  {% include "components/sidebar.html" %}
+
+  <div class="dash-main">
+    <header class="dash-topbar">
+      <button class="nav-toggle dash-toggle" id="sidebarToggle" aria-label="Toggle sidebar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+      </button>
+      <div>
+        <h1>{% if record %}Edit Harvest Record{% else %}Register New Harvest{% endif %}</h1>
+        <p>Record crop, quantity and storage details for this batch.</p>
+      </div>
+    </header>
+
+    <section class="panel form-panel">
+      <form method="post"
+            action="{{ url_for('harvest.harvest_edit', harvest_id=record.harvest_id) if record else url_for('harvest.harvest_new') }}"
+            class="form form-grid">
+        <label>
+          Crop name
+          <input type="text" name="crop_name" required list="cropList"
+                 value="{{ record.crop_name if record else '' }}"
+                 placeholder="e.g. Tomato">
+          <datalist id="cropList">
+            {% for c in crops %}<option value="{{ c.crop_name }}">{% endfor %}
+          </datalist>
+          <small class="field-hint">Pick an existing crop or type a new one.</small>
+        </label>
+
+        <label>
+          Quantity
+          <input type="number" name="quantity" required min="0.01" step="0.01"
+                 value="{{ record.quantity if record else '' }}" placeholder="e.g. 320">
+        </label>
+
+        <label>
+          Unit
+          <input type="text" name="unit" value="{{ record.unit if record else 'kg' }}" placeholder="kg">
+        </label>
+
+        <label>
+          Harvest date
+          <input type="date" name="harvest_date" required
+                 value="{{ record.harvest_date.isoformat() if record else '' }}">
+        </label>
+
+        <label>
+          Quality grade
+          <select name="quality_grade">
+            <option value="">— Not graded —</option>
+            {% for g in grades %}
+              <option value="{{ g }}" {% if record and record.quality_grade == g %}selected{% endif %}>Grade {{ g }}</option>
+            {% endfor %}
+          </select>
+        </label>
+
+        <label>
+          Status
+          <select name="status" required>
+            {% for s in statuses %}
+              <option value="{{ s }}" {% if record and record.status == s %}selected{% endif %}>{{ s.capitalize() }}</option>
+            {% endfor %}
+          </select>
+        </label>
+
+        <label>
+          Storage type
+          <input type="text" name="storage_type" value="{{ record.storage_type if record else '' }}" placeholder="e.g. Cold room, Dry shed">
+        </label>
+
+        <label>
+          Storage location
+          <input type="text" name="storage_location" value="{{ record.storage_location if record else '' }}" placeholder="e.g. Farm godown, Coimbatore">
+        </label>
+
+        <label>
+          Expected shelf life (days)
+          <input type="number" name="expected_shelf_life" min="1" step="1"
+                 value="{{ record.expected_shelf_life if record else '' }}" placeholder="e.g. 7">
+        </label>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary btn-lg">{{ "Save Changes" if record else "Add Harvest" }}</button>
+          <a href="{{ url_for('harvest.harvest_list') }}" class="btn btn-outline btn-lg">Cancel</a>
+        </div>
+      </form>
+    </section>
+  </div>
+</div>
+{% endblock %}

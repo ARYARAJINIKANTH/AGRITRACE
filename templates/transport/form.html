@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}Request Transport — AgriTrace{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">{% endblock %}
+
+{% block navbar %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<div class="dash-layout">
+
+  {% include "components/sidebar.html" %}
+
+  <div class="dash-main">
+    <header class="dash-topbar">
+      <button class="nav-toggle dash-toggle" id="sidebarToggle" aria-label="Toggle sidebar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+      </button>
+      <div>
+        <h1>Request Transport</h1>
+        <p>Choose a harvest and where it should go. Providers nearby can accept your request.</p>
+      </div>
+    </header>
+
+    <section class="panel form-panel">
+      {% if harvests %}
+      <form method="post" action="{{ url_for('transport.transport_new') }}" class="form form-grid">
+        <label>
+          Harvest to move
+          <select name="harvest_id" required>
+            <option value="">— Choose a harvest —</option>
+            {% for h in harvests %}
+              <option value="{{ h.harvest_id }}">H-{{ h.harvest_id }} · {{ h.crop_name }} ({{ h.quantity | fmt_qty }} {{ h.unit }})</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>
+          Pickup location
+          <input type="text" name="pickup_location" required placeholder="e.g. Farm godown, Coimbatore">
+        </label>
+        <label>
+          Destination
+          <input type="text" name="destination" required placeholder="e.g. Gandhipuram Market, Coimbatore">
+        </label>
+        <p class="field-hint">Cost estimate is a placeholder (quantity × ₹3/kg) until distance-based costing arrives in Phase 5.</p>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary btn-lg">Request Transport</button>
+          <a href="{{ url_for('transport.transport_list') }}" class="btn btn-outline btn-lg">Cancel</a>
+        </div>
+      </form>
+      {% else %}
+        <div class="empty-state">
+          <p>No stored/available harvests to move. Add a harvest first.</p>
+          <a href="{{ url_for('harvest.harvest_new') }}" class="btn btn-primary">Add Harvest</a>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}Spoilage Analysis — AgriTrace{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">{% endblock %}
+
+{% block navbar %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<div class="dash-layout">
+
+  {% include "components/sidebar.html" %}
+
+  <div class="dash-main">
+    <header class="dash-topbar">
+      <button class="nav-toggle dash-toggle" id="sidebarToggle" aria-label="Toggle sidebar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+      </button>
+      <div>
+        <h1>Spoilage Analysis</h1>
+        <p>Rule-based risk model (v1) — scores each batch 0–100 from shelf life, storage and grade. ML model planned later.</p>
+      </div>
+    </header>
+
+    <section class="panel">
+      {% if harvests %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Harvest</th><th>Crop</th><th>Qty</th><th>Harvested</th><th>Status</th>
+              <th>Risk Score</th><th>Level</th><th>Recommendation</th><th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for h in harvests %}
+            <tr>
+              <td>H-{{ h.harvest_id }}</td>
+              <td><strong>{{ h.crop_name }}</strong></td>
+              <td>{{ h.quantity | fmt_qty }} {{ h.unit }}</td>
+              <td>{{ h.harvest_date.strftime("%d %b %Y") }}</td>
+              <td><span class="status status-{{ h.status }}">{{ h.status.capitalize() }}</span></td>
+              {% if h.assessment %}
+                <td><strong>{{ h.assessment.risk_score | fmt_qty }}</strong>/100</td>
+                <td><span class="risk-badge risk-{{ h.assessment.risk_level }}">{{ h.assessment.risk_level.capitalize() }}</span></td>
+                <td class="recommendation">{{ h.assessment.recommendation }}</td>
+              {% else %}
+                <td colspan="3" class="muted-cell">Not assessed yet</td>
+              {% endif %}
+              <td>
+                {% if user.role in ("farmer", "admin") %}
+                <form method="post" action="{{ url_for('spoilage.spoilage_assess', harvest_id=h.harvest_id) }}">
+                  <button type="submit" class="btn btn-outline btn-sm">{{ "Re-assess" if h.assessment else "Assess" }}</button>
+                </form>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        <div class="empty-state">
+          <p>No harvest records to assess yet.</p>
+          <a href="{{ url_for('harvest.harvest_new') }}" class="btn btn-primary">Add Harvest</a>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

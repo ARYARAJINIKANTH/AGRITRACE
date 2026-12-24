@@ -1,0 +1,272 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<!-- ══════════════════════ 3D ANIMATED WELCOME STAGE ══════════════════════ -->
+<section class="welcome-3d-hero" id="hero3dStage">
+  <canvas id="hero3dCanvas" aria-hidden="true"></canvas>
+
+  <!-- CSS 3D fallback orbital system (visible if WebGL/Three.js CDN is unavailable) -->
+  <div class="fallback-3d-orbit" id="fallback3dOrbit" aria-hidden="true">
+    <div class="orbit-ring ring-a"></div>
+    <div class="orbit-ring ring-b"></div>
+    <div class="orbit-sphere"></div>
+  </div>
+
+  <div class="container welcome-3d-content">
+    <div class="welcome-grid">
+      <div class="welcome-copy">
+        <span class="eyebrow welcome-eyebrow"><span class="eyebrow-dot"></span> Welcome to AgriTrace · Interactive Supply Chain</span>
+        <h1>Smarter Agriculture.<br>Better Markets.<br><span class="accent">Less Waste.</span></h1>
+        <p class="hero-sub">A connected agricultural supply-chain platform linking farmers, buyers and transport providers with real-time market prices, spoilage risk scoring and tailored role dashboards.</p>
+
+        <div class="hero-ctas">
+          {% if current_user %}
+            <a href="{{ url_for('main.dashboard') }}" class="btn btn-gold btn-lg">
+              Open My {{ current_user.role | capitalize }} Dashboard
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </a>
+            <a href="{{ url_for('auth.logout') }}" class="btn btn-outline-light btn-lg">Switch Account</a>
+          {% else %}
+            <a href="{{ url_for('auth.login') }}" class="btn btn-gold btn-lg">
+              Account Login
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </a>
+            <a href="{{ url_for('auth.register') }}" class="btn btn-outline-light btn-lg">Create Account</a>
+          {% endif %}
+        </div>
+        <p class="hero-note">Choose your category on the right to enter the account login and launch your dedicated workspace.</p>
+      </div>
+
+      <!-- 3D Tilt Role Gateway -->
+      <aside class="role-gate-panel" aria-label="Choose account category">
+        <div class="role-gate-head">
+          <h2>Select Your Category Portal</h2>
+          <p>Each role unlocks a tailored dashboard &amp; workflow.</p>
+        </div>
+        <div class="role-gate-list">
+          <a href="{{ url_for('main.dashboard') if current_user else url_for('auth.login', role='farmer') }}" class="role-gate-card" data-tilt-card>
+            <span class="role-gate-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+            </span>
+            <div>
+              <strong>Farmer / Produce Seller</strong>
+              <small>Manage harvests, spoilage risk, buyer demand &amp; mandi prices</small>
+            </div>
+            <span class="role-gate-arrow">&rarr;</span>
+          </a>
+
+          <a href="{{ url_for('main.dashboard') if current_user else url_for('auth.login', role='buyer') }}" class="role-gate-card" data-tilt-card>
+            <span class="role-gate-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </span>
+            <div>
+              <strong>Buyer / Procurement</strong>
+              <small>Post crop purchase orders, browse live farm stock &amp; compare rates</small>
+            </div>
+            <span class="role-gate-arrow">&rarr;</span>
+          </a>
+
+          <a href="{{ url_for('main.dashboard') if current_user else url_for('auth.login', role='transport') }}" class="role-gate-card" data-tilt-card>
+            <span class="role-gate-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18h-5"/><path d="M15 8h4l3 5v4a1 1 0 0 1-1 1h-2"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg>
+            </span>
+            <div>
+              <strong>Transport &amp; Fleet Provider</strong>
+              <small>Claim open pickup dispatches, manage vehicle capacity &amp; track trips</small>
+            </div>
+            <span class="role-gate-arrow">&rarr;</span>
+          </a>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════ PROBLEM ══════════════════════ -->
+<section class="section" id="problem">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">The Problem</span>
+      <h2>Harvest is only half the journey</h2>
+      <p>For many small and marginal farmers, the hardest losses happen <em>after</em> the harvest — between the field and the market.</p>
+    </div>
+    <div class="card-grid cols-3">
+      <article class="card">
+        <span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/></svg></span>
+        <h3>Post-Harvest Losses</h3>
+        <p>Produce spoils in storage and transit before it ever reaches a buyer, cutting farmer income and wasting food.</p>
+      </article>
+      <article class="card">
+        <span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
+        <h3>Lack of Market Information</h3>
+        <p>Farmers often sell without knowing today's mandi prices, so they accept the first offer instead of a fair one.</p>
+      </article>
+      <article class="card">
+        <span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18h-5"/><path d="M15 8h4l3 5v4a1 1 0 0 1-1 1h-2"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg></span>
+        <h3>Transportation Difficulties</h3>
+        <p>Finding an affordable vehicle at the right time — especially for perishable produce — is unreliable and stressful.</p>
+      </article>
+      <article class="card">
+        <span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+        <h3>Limited Access to Buyers</h3>
+        <p>Farmers depend on middlemen because they have no direct channel to hotels, retailers, exporters and bulk buyers.</p>
+      </article>
+      <article class="card">
+        <span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></span>
+        <h3>Poor Storage &amp; Visibility</h3>
+        <p>Without tracking shelf life and storage conditions, farmers cannot see spoilage coming until it is too late.</p>
+      </article>
+      <article class="card card-highlight">
+        <span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg></span>
+        <h3>The Result</h3>
+        <p>Lower incomes, wasted food, and a supply chain that works against the people who grow our food.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════ SOLUTION / FEATURES ══════════════════════ -->
+<section class="section section-alt" id="features">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">The Solution</span>
+      <h2>One platform, tailored to every role</h2>
+      <p>AgriTrace connects farmers, buyers and transport providers with dedicated dashboards and live PostgreSQL workflows.</p>
+    </div>
+    <div class="card-grid cols-3">
+      <article class="card feature-card">
+        <span class="badge-planned badge-live">Farmer Workspace</span>
+        <span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg></span>
+        <h3>Smart Harvest Management</h3>
+        <p>Register every harvest batch with quantity, quality grade, storage type and expected shelf life.</p>
+      </article>
+      <article class="card feature-card">
+        <span class="badge-planned badge-live">Live Mandis</span>
+        <span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m19 9-5 5-4-4-3 3"/></svg></span>
+        <h3>Market Price Intelligence</h3>
+        <p>Compare mandi prices across nearby markets so farmers sell at the right place, at the right time.</p>
+      </article>
+      <article class="card feature-card">
+        <span class="badge-planned badge-live">Risk Model v1</span>
+        <span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/></svg></span>
+        <h3>Spoilage Risk Prediction</h3>
+        <p>Explainable risk scores flag batches likely to spoil, with practical recommendations to act early.</p>
+      </article>
+      <article class="card feature-card">
+        <span class="badge-planned badge-live">Buyer Workspace</span>
+        <span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+        <h3>Farmer–Buyer Connectivity</h3>
+        <p>Buyers post procurement requests and inspect available produce batches directly from farmers.</p>
+      </article>
+      <article class="card feature-card">
+        <span class="badge-planned badge-live">Fleet Workspace</span>
+        <span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18h-5"/><path d="M15 8h4l3 5v4a1 1 0 0 1-1 1h-2"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg></span>
+        <h3>Transportation Matching</h3>
+        <p>Transport providers manage fleet capacity, accept open pickup jobs and update delivery milestones.</p>
+      </article>
+      <article class="card feature-card">
+        <span class="badge-planned badge-live">Charts &amp; Maps</span>
+        <span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><rect x="7" y="12" width="3" height="6"/><rect x="12" y="8" width="3" height="10"/><rect x="17" y="5" width="3" height="13"/></svg></span>
+        <h3>Analytics Dashboard</h3>
+        <p>Interactive Chart.js trends and Leaflet market maps to support smarter supply-chain decisions.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════ HOW IT WORKS ══════════════════════ -->
+<section class="section" id="how-it-works">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">How It Works</span>
+      <h2>From field to market in four steps</h2>
+      <p>Sign in with your category account and manage every step in one place.</p>
+    </div>
+    <ol class="steps">
+      <li class="step">
+        <span class="step-num">1</span>
+        <span class="step-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>
+        <h3>Choose Role &amp; Login</h3>
+        <p>Log in as a Farmer, Buyer, Transport Provider or Admin to enter your tailored workspace.</p>
+      </li>
+      <li class="step">
+        <span class="step-num">2</span>
+        <span class="step-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m19 9-5 5-4-4-3 3"/></svg></span>
+        <h3>Analyse Conditions &amp; Markets</h3>
+        <p>Check shelf life, spoilage risk and live mandi prices across nearby markets.</p>
+      </li>
+      <li class="step">
+        <span class="step-num">3</span>
+        <span class="step-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
+        <h3>Connect Buyers &amp; Fleet</h3>
+        <p>Buyers post crop demand and transport providers claim open farm pickup requests.</p>
+      </li>
+      <li class="step">
+        <span class="step-num">4</span>
+        <span class="step-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+        <h3>Deliver &amp; Reduce Losses</h3>
+        <p>Produce moves faster from storage to buyer, preserving quality and farmer income.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<!-- ══════════════════════ SDG ══════════════════════ -->
+<section class="section section-alt" id="sdg">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Sustainability Alignment</span>
+      <h2>Built around the UN Sustainable Development Goals</h2>
+      <p>AgriTrace contributes to four UN SDGs across food security, farmer livelihoods and sustainable supply chains.</p>
+    </div>
+    <div class="card-grid cols-4">
+      <article class="card sdg-card">
+        <span class="sdg-badge sdg-2">SDG 2</span>
+        <h3>Zero Hunger</h3>
+        <p>Reducing post-harvest losses means more food reaches people instead of spoiling in storage or transit.</p>
+      </article>
+      <article class="card sdg-card">
+        <span class="sdg-badge sdg-8">SDG 8</span>
+        <h3>Decent Work &amp; Economic Growth</h3>
+        <p>Better mandi visibility, direct buyer access and transport matching strengthen rural livelihoods.</p>
+      </article>
+      <article class="card sdg-card">
+        <span class="sdg-badge sdg-9">SDG 9</span>
+        <h3>Industry, Innovation &amp; Infrastructure</h3>
+        <p>Digital supply-chain tracking and spoilage analytics bring modern infrastructure to agriculture.</p>
+      </article>
+      <article class="card sdg-card">
+        <span class="sdg-badge sdg-12">SDG 12</span>
+        <h3>Responsible Consumption &amp; Production</h3>
+        <p>Monitoring shelf life and matching supply with demand cuts food waste at every stage.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════ ABOUT / CTA ══════════════════════ -->
+<section class="section" id="about">
+  <div class="container cta-band cta-band-single">
+    <div class="cta-copy">
+      <span class="eyebrow eyebrow-light">Account Access</span>
+      <h2>Sign in or create your AgriTrace account</h2>
+      <div class="hero-ctas">
+        {% if current_user %}
+          <a href="{{ url_for('main.dashboard') }}" class="btn btn-gold btn-lg">Open Dashboard</a>
+          <a href="{{ url_for('auth.logout') }}" class="btn btn-outline-light btn-lg">Logout</a>
+        {% else %}
+          <a href="{{ url_for('auth.login') }}" class="btn btn-gold btn-lg">Login</a>
+          <a href="{{ url_for('auth.register') }}" class="btn btn-outline-light btn-lg">Sign Up</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="{{ url_for('static', filename='js/welcome3d.js') }}"></script>
+{% endblock %}

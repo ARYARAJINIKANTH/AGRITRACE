@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}My Harvest — AgriTrace{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">{% endblock %}
+
+{% block navbar %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<div class="dash-layout">
+
+  {% include "components/sidebar.html" %}
+
+  <div class="dash-main">
+    <header class="dash-topbar">
+      <button class="nav-toggle dash-toggle" id="sidebarToggle" aria-label="Toggle sidebar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+      </button>
+      <div>
+        <h1>
+          {% if user.role == "admin" %}All Harvest Records
+          {% elif user.role == "farmer" %}My Harvest
+          {% else %}Available Farm Produce{% endif %}
+        </h1>
+        <p>
+          {% if user.role == "farmer" %}Manage your harvested produce records.
+          {% elif user.role == "admin" %}All produce batches registered across farmers.
+          {% else %}Browse available produce ready for purchase or pickup.{% endif %}
+        </p>
+      </div>
+      <div class="topbar-actions">
+        {% if user.role in ("farmer", "admin") %}
+          <a href="{{ url_for('harvest.harvest_new') }}" class="btn btn-primary">+ Add Harvest</a>
+        {% endif %}
+      </div>
+    </header>
+
+    <section class="panel">
+      {% if records %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th><th>Crop</th>{% if user.role != "farmer" %}<th>Farmer</th>{% endif %}
+              <th>Quantity</th><th>Harvest Date</th><th>Grade</th><th>Storage</th><th>Status</th>
+              {% if user.role in ("farmer", "admin") %}<th>Actions</th>{% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in records %}
+            <tr>
+              <td>H-{{ r.harvest_id }}</td>
+              <td><strong>{{ r.crop_name }}</strong></td>
+              {% if user.role != "farmer" %}<td>{{ r.farmer_name }}</td>{% endif %}
+              <td>{{ r.quantity | fmt_qty }} {{ r.unit }}</td>
+              <td>{{ r.harvest_date.strftime("%d %b %Y") }}</td>
+              <td>{{ r.quality_grade or "—" }}</td>
+              <td>{{ r.storage_type or "—" }}{% if r.storage_location %} ({{ r.storage_location }}){% endif %}</td>
+              <td><span class="status status-{{ r.status }}">{{ r.status.capitalize() }}</span></td>
+              {% if user.role in ("farmer", "admin") %}
+              <td class="row-actions">
+                <a href="{{ url_for('harvest.harvest_edit', harvest_id=r.harvest_id) }}" class="btn btn-outline btn-sm">Edit</a>
+                <form method="post" action="{{ url_for('harvest.harvest_delete', harvest_id=r.harvest_id) }}" onsubmit="return confirm('Delete this harvest record?');">
+                  <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                </form>
+              </td>
+              {% endif %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        <div class="empty-state">
+          <p>No harvest records found yet.</p>
+          {% if user.role in ("farmer", "admin") %}
+            <a href="{{ url_for('harvest.harvest_new') }}" class="btn btn-primary">Register Your First Harvest</a>
+          {% endif %}
+        </div>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}Login — AgriTrace{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+  <div class="container auth-wrap">
+    <div class="auth-card">
+      <span class="eyebrow">Account Access</span>
+      <h1>Log in to AgriTrace</h1>
+      <p class="auth-sub">Sign in to open your category-specific dashboard and live workflows.</p>
+
+      {% if selected_role %}
+      <div class="role-selected-banner">
+        <span>Selected category: <strong>{{ selected_role | capitalize }}</strong></span>
+        <a href="{{ url_for('auth.login') }}">Clear</a>
+      </div>
+      {% endif %}
+
+      <form method="post" action="{{ url_for('auth.login', role=selected_role) if selected_role else url_for('auth.login') }}" class="form" id="loginForm">
+        <label>
+          Email address
+          <input type="email" name="email" id="loginEmail" required autocomplete="email" placeholder="you@example.com">
+        </label>
+        <label>
+          Password
+          <input type="password" name="password" id="loginPassword" required autocomplete="current-password" placeholder="Your password">
+        </label>
+        <button type="submit" class="btn btn-primary btn-lg btn-block">Login to Dashboard</button>
+      </form>
+
+      <div class="auth-hint">
+        <span>Quick-fill demo account (local testing):</span>
+        <div class="demo-quick-grid">
+          <button type="button" class="demo-quick-btn" data-email="demo@agritrace.in" data-pw="demo1234">Farmer Demo</button>
+          <button type="button" class="demo-quick-btn" data-email="buyer@agritrace.in" data-pw="buyer1234">Buyer Demo</button>
+          <button type="button" class="demo-quick-btn" data-email="transport@agritrace.in" data-pw="transport1234">Transport Demo</button>
+        </div>
+      </div>
+
+      <p class="auth-switch">New to AgriTrace? <a href="{{ url_for('auth.register', role=selected_role) if selected_role else url_for('auth.register') }}">Create an account</a></p>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  var emailEl = document.getElementById("loginEmail");
+  var pwEl = document.getElementById("loginPassword");
+  document.querySelectorAll(".demo-quick-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      if (emailEl) emailEl.value = btn.getAttribute("data-email") || "";
+      if (pwEl) pwEl.value = btn.getAttribute("data-pw") || "";
+    });
+  });
+
+  var preselected = {{ (selected_role or "") | tojson }};
+  if (preselected) {
+    var roleMap = {
+      farmer: ["demo@agritrace.in", "demo1234"],
+      buyer: ["buyer@agritrace.in", "buyer1234"],
+      transport: ["transport@agritrace.in", "transport1234"]
+    };
+    if (roleMap[preselected] && emailEl && !emailEl.value) {
+      emailEl.placeholder = roleMap[preselected][0];
+    }
+  }
+})();
+</script>
+{% endblock %}
